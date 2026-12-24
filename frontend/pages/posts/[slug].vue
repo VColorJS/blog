@@ -31,24 +31,32 @@ useSeoMeta({
 <template>
   <article v-if="article" class="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
     <header>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
-        <time :datetime="publishedAt">{{ formatDate(publishedAt) }}</time>
-        <span aria-hidden="true">·</span>
-        <span>{{ reading }} 分钟阅读</span>
-        <span aria-hidden="true">·</span>
-        <span>{{ article.viewCount ?? 0 }} 次阅读</span>
+      <div class="tech-mono flex items-center gap-1.5 text-[11px] text-slate-400">
+        <NuxtLink to="/" class="transition hover:text-cyan-600 dark:hover:text-cyan-300">~/blog</NuxtLink>
+        <span class="text-slate-300 dark:text-slate-600">/</span>
+        <span>posts</span>
+        <span class="text-slate-300 dark:text-slate-600">/</span>
+        <span class="truncate text-cyan-600 dark:text-cyan-300">{{ article.slug }}</span>
       </div>
 
-      <h1 class="mt-3 text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100">
-        {{ article.title }}
+      <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-wide text-slate-400">
+        <time :datetime="publishedAt">{{ formatDate(publishedAt) }}</time>
+        <span class="text-slate-300 dark:text-slate-600">/</span>
+        <span>{{ reading }} min read</span>
+        <span class="text-slate-300 dark:text-slate-600">/</span>
+        <span>{{ article.viewCount ?? 0 }} views</span>
+      </div>
+
+      <h1 class="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-[42px]">
+        <span class="grad-text">{{ article.title }}</span>
       </h1>
 
-      <div class="mt-4 flex flex-wrap gap-2 text-xs">
+      <div class="mt-5 flex flex-wrap gap-1.5">
         <NuxtLink
           v-for="category in article.categories"
           :key="category.id"
           :to="`/categories/${category.slug}`"
-          class="badge bg-blue-50 text-blue-700 transition hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
+          class="tech-chip !border-cyan-400/40 !text-cyan-700 dark:!border-cyan-400/30 dark:!text-cyan-300"
         >
           {{ category.name }}
         </NuxtLink>
@@ -56,7 +64,7 @@ useSeoMeta({
           v-for="tag in article.tags"
           :key="tag.id"
           :to="`/tags/${tag.slug}`"
-          class="badge bg-slate-100 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          class="tech-chip"
         >
           # {{ tag.name }}
         </NuxtLink>
@@ -66,16 +74,19 @@ useSeoMeta({
         v-if="article.coverImage"
         :src="article.coverImage"
         :alt="article.title"
-        class="mt-6 aspect-[16/8] w-full rounded-2xl object-cover"
+        class="mt-7 aspect-[16/8] w-full rounded-xl object-cover ring-1 ring-slate-200 dark:ring-white/10"
       >
     </header>
 
-    <nav v-if="rendered.headings.length >= 2" class="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
-      <p class="font-medium text-slate-800 dark:text-slate-200">目录</p>
-      <ul class="mt-2 space-y-1">
+    <nav v-if="rendered.headings.length >= 2" class="tech-card mt-8 p-4">
+      <p class="tech-kicker">// on this page</p>
+      <ul class="mt-3 space-y-1.5">
         <li v-for="heading in rendered.headings" :key="heading.id" :class="heading.level === 3 ? 'pl-4' : ''">
-          <a :href="`#${heading.id}`" class="text-slate-600 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400">
-            {{ heading.text }}
+          <a
+            :href="`#${heading.id}`"
+            class="tech-mono text-[12px] text-slate-500 transition hover:text-cyan-600 dark:text-slate-400 dark:hover:text-cyan-300"
+          >
+            <span class="text-cyan-500/60">#</span> {{ heading.text }}
           </a>
         </li>
       </ul>
@@ -83,9 +94,9 @@ useSeoMeta({
 
     <div class="article-prose mt-8" v-html="rendered.html" />
 
-    <div class="mt-10 flex items-center justify-between border-t border-slate-200 pt-6 dark:border-slate-800">
-      <NuxtLink to="/" class="text-sm text-blue-600 hover:underline dark:text-blue-400">← 返回首页</NuxtLink>
-      <span class="text-xs text-slate-400">最后更新于 {{ formatDate(article.updatedAt) }}</span>
+    <div class="mt-12 flex items-center justify-between border-t border-slate-200/80 pt-6 dark:border-white/[0.06]">
+      <NuxtLink to="/" class="tech-mono text-xs text-cyan-600 transition hover:text-cyan-500 dark:text-cyan-400">← 返回首页</NuxtLink>
+      <span class="tech-mono text-[11px] uppercase text-slate-400">updated {{ formatDate(article.updatedAt) }}</span>
     </div>
 
     <PostComments :article-id="article.id" />

@@ -73,10 +73,11 @@ async function submit() {
 </script>
 
 <template>
-  <section id="comments" class="mt-12 border-t border-slate-200 pt-8 dark:border-slate-800">
-    <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
+  <section id="comments" class="mt-12 border-t border-slate-200/80 pt-8 dark:border-white/[0.06]">
+    <p class="tech-kicker">// comments</p>
+    <h2 class="mt-2 text-xl font-semibold text-slate-900 dark:text-slate-100">
       评论
-      <span class="ml-1 text-base font-normal text-slate-400">{{ totalCount }}</span>
+      <span class="ml-1 font-mono text-sm font-normal text-cyan-600/80 dark:text-cyan-300/70">{{ totalCount }}</span>
     </h2>
 
     <div v-if="comments && comments.length" class="mt-5 space-y-3">
@@ -84,7 +85,7 @@ async function submit() {
     </div>
     <p v-else class="mt-4 text-sm text-slate-500 dark:text-slate-400">还没有评论，来说点什么吧。</p>
 
-    <form class="card mt-6 p-4 sm:p-5" @submit.prevent="submit">
+    <form class="tech-card mt-6 p-4 sm:p-5" @submit.prevent="submit">
       <h3 class="text-sm font-medium text-slate-800 dark:text-slate-200">
         {{ parentId ? `回复 @${replyName}` : '发表评论' }}
         <button v-if="parentId" type="button" class="ml-2 text-xs text-slate-400 hover:text-red-500" @click="cancelReply">
@@ -93,13 +94,13 @@ async function submit() {
       </h3>
 
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        <input v-model="form.authorName" class="input" type="text" maxlength="50" placeholder="昵称 *" autocomplete="nickname">
-        <input v-model="form.authorEmail" class="input" type="email" maxlength="120" placeholder="邮箱（可选，不公开）" autocomplete="email">
+        <input v-model="form.authorName" class="tech-input" type="text" maxlength="50" placeholder="昵称 *" autocomplete="nickname">
+        <input v-model="form.authorEmail" class="tech-input" type="email" maxlength="120" placeholder="邮箱（可选，不公开）" autocomplete="email">
       </div>
 
       <textarea
         v-model="form.content"
-        class="input mt-3 min-h-[110px] resize-y"
+        class="tech-input mt-3 min-h-[110px] resize-y"
         maxlength="2000"
         placeholder="写下你的评论…（纯文本，支持回复）"
         required
@@ -117,7 +118,7 @@ async function submit() {
 
       <div class="mt-3 flex items-center justify-between gap-3">
         <p class="text-xs text-slate-400">评论提交后需要管理员审核，通过后才会公开展示。</p>
-        <button type="submit" class="btn btn-primary shrink-0" :disabled="submitting">
+        <button type="submit" class="tech-btn-primary shrink-0" :disabled="submitting">
           {{ submitting ? '提交中…' : '发表评论' }}
         </button>
       </div>

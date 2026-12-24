@@ -14,8 +14,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     classSuffix: '',
-    preference: 'system',
-    fallback: 'light',
+    preference: 'dark',
+    fallback: 'dark',
     storageKey: 'my-blog-color-mode',
     dataValue: 'theme',
   },
@@ -50,6 +50,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: '记录编程、架构与折腾的日常。' },
+        { name: 'theme-color', content: '#04070f' },
       ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },

@@ -43,25 +43,32 @@ useSeoMeta({ title: computed(() => keyword.value ? `搜索: ${keyword.value}` : 
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-    <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">搜索</h1>
+  <div class="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+    <p class="tech-kicker">// search</p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">搜索</h1>
+
     <form class="mt-6 flex max-w-xl gap-2" @submit.prevent="doSearch">
-      <input v-model="input" class="input" type="search" placeholder="输入关键词搜索文章…" aria-label="搜索关键词">
-      <button type="submit" class="btn btn-primary shrink-0">搜索</button>
+      <div class="relative flex-1">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-500/80">
+          <path stroke-linecap="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+        </svg>
+        <input v-model="input" class="tech-input !pl-9" type="search" placeholder="输入关键词搜索文章…" aria-label="搜索关键词">
+      </div>
+      <button type="submit" class="tech-btn-primary shrink-0">搜索</button>
     </form>
 
     <template v-if="keyword">
-      <p class="mt-6 text-sm text-slate-500 dark:text-slate-400">
-        「{{ keyword }}」共找到 <span class="font-medium text-slate-700 dark:text-slate-300">{{ data?.total || 0 }}</span> 篇文章
+      <p class="mt-6 font-mono text-xs text-slate-500 dark:text-slate-400">
+        「{{ keyword }}」<span class="text-slate-300 dark:text-slate-600">/</span> {{ data?.total || 0 }} 篇文章
       </p>
 
-      <div v-if="pending" class="mt-6 grid gap-5 sm:grid-cols-2">
-        <div v-for="i in 2" :key="i" class="card h-32 animate-pulse" />
+      <div v-if="pending" class="mt-6 grid gap-4 sm:grid-cols-2">
+        <div v-for="i in 2" :key="i" class="tech-card h-32 animate-pulse" />
       </div>
-      <div v-else-if="data && data.list.length" class="mt-5 grid gap-5 sm:grid-cols-2">
-        <ArticleCard v-for="article in data.list" :key="article.id" :article="article" />
+      <div v-else-if="data && data.list.length" class="mt-5 grid gap-4 sm:grid-cols-2">
+        <ArticleCard v-for="(article, index) in data.list" :key="article.id" :article="article" :index="index" />
       </div>
-      <p v-else class="mt-6 text-slate-500">没有找到相关文章，换个关键词试试。</p>
+      <div v-else class="tech-card mt-6 p-10 text-center text-sm text-slate-500">没有找到相关文章，换个关键词试试。</div>
 
       <PaginationControl :page="data?.page || 1" :total-pages="data?.totalPages || 0" @change="goPage" />
     </template>

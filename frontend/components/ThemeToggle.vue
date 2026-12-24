@@ -12,7 +12,7 @@ const isDark = computed({
 <template>
   <button
     type="button"
-    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+    class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300/80 bg-white/60 text-slate-500 transition hover:border-cyan-400/70 hover:text-cyan-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300"
     :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
     :title="isDark ? '切换到浅色模式' : '切换到深色模式'"
     @click="isDark = !isDark"

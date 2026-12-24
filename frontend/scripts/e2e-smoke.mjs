@@ -57,12 +57,36 @@ try {
   check(await page.locator('header').isVisible(), '站点头部可见')
 
   // dark mode toggle
+  check(await page.locator('html.dark').count() === 1, '默认暗色科技主题')
   await page.locator('header button[aria-label^="切换到"]').click()
   await page.waitForTimeout(300)
-  check(await page.locator('html.dark').count() === 1, '暗色主题切换生效')
+  check(await page.locator('html.dark').count() === 0, '可切换到浅色主题')
   await page.locator('header button[aria-label^="切换到"]').click()
   await page.waitForTimeout(300)
-  check(await page.locator('html.dark').count() === 0, '可切换回浅色主题')
+  check(await page.locator('html.dark').count() === 1, '可切换回暗色主题')
+
+  // footer removed; search moved into the header with a hotkey
+  check(await page.locator('footer').count() === 0, '页面底部页脚内容已移除')
+  const topNav = (await page.locator('header nav').first().innerText()).replace(/\s+/g, ' ')
+  check(!topNav.includes('搜索'), '导航中没有独立搜索菜单项')
+  check(topNav.includes('首页') && topNav.includes('标签'), '导航项仍保留')
+
+  const shortcut = process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
+  await page.keyboard.press(shortcut)
+  const dialog = page.locator('[role="dialog"][aria-label="站内搜索"]')
+  await dialog.waitFor({ state: 'visible', timeout: 5000 })
+  check(await dialog.isVisible(), '快捷键唤起顶部搜索框')
+  check(
+    await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === '搜索关键词'),
+    '搜索框自动获得焦点',
+  )
+  await page.keyboard.type('Nuxt')
+  await page.locator('[role="dialog"] button', { hasText: '在 Nuxt 3 中安全地渲染 Markdown' }).first().waitFor({ timeout: 8000 })
+  check(true, '顶部搜索框实时返回结果')
+  await page.keyboard.press('Enter')
+  await page.waitForURL(/\/search\?q=Nuxt/, { timeout: 10000 })
+  check(new URL(page.url()).searchParams.get('q') === 'Nuxt', '回车跳转到搜索结果页')
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' })
 
   // ---------------------------------------------------------------- admin auth guard
   console.log('\n[2] 未登录访问后台应跳转登录')

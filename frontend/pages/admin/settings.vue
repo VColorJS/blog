@@ -10,7 +10,6 @@ const fields = [
   { key: 'site_keywords', label: 'SEO 关键词', type: 'text' },
   { key: 'site_about', label: '关于页面内容', type: 'textarea' },
   { key: 'site_author', label: '作者名称', type: 'text' },
-  { key: 'site_footer', label: '页脚文案', type: 'text' },
   { key: 'social_github', label: 'GitHub 链接', type: 'text' },
   { key: 'social_email', label: '联系邮箱', type: 'text' },
 ] as const

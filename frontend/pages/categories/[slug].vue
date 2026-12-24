@@ -30,20 +30,22 @@ function goPage(next: number) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-    <p class="text-sm text-slate-500 dark:text-slate-400">
-      <NuxtLink to="/categories" class="hover:text-blue-600">分类</NuxtLink> / {{ category?.name || slug }}
+  <div class="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+    <p class="tech-mono text-xs text-slate-400">
+      <NuxtLink to="/categories" class="transition hover:text-cyan-600 dark:hover:text-cyan-300">← 分类</NuxtLink>
     </p>
-    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ category?.name || slug }}</h1>
-    <p class="mt-2 text-slate-500 dark:text-slate-400">共 {{ data?.total || 0 }} 篇文章</p>
 
-    <div v-if="pending" class="mt-8 grid gap-5 sm:grid-cols-2">
-      <div v-for="i in 2" :key="i" class="card h-32 animate-pulse" />
+    <p class="tech-kicker mt-6">// category</p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">{{ category?.name || slug }}</h1>
+    <p class="tech-mono mt-3 text-[11px] uppercase tracking-wider text-slate-400">{{ data?.total || 0 }} posts</p>
+
+    <div v-if="pending" class="mt-8 grid gap-4 sm:grid-cols-2">
+      <div v-for="i in 2" :key="i" class="tech-card h-32 animate-pulse" />
     </div>
-    <div v-else-if="data && data.list.length" class="mt-8 grid gap-5 sm:grid-cols-2">
-      <ArticleCard v-for="article in data.list" :key="article.id" :article="article" />
+    <div v-else-if="data && data.list.length" class="mt-8 grid gap-4 sm:grid-cols-2">
+      <ArticleCard v-for="(article, index) in data.list" :key="article.id" :article="article" :index="index" />
     </div>
-    <p v-else class="mt-8 text-slate-500">该分类下暂时没有文章。</p>
+    <div v-else class="tech-card mt-8 p-10 text-center text-sm text-slate-500">该分类下暂时没有文章。</div>
 
     <PaginationControl :page="data?.page || 1" :total-pages="data?.totalPages || 0" @change="goPage" />
   </div>
