@@ -53,7 +53,9 @@ try {
   // ---------------------------------------------------------------- public home
   console.log('\n[1] 公开首页')
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
-  check((await page.title()).includes('我的技术博客'), '首页标题包含站点名')
+  const siteInfo = await page.request.get(BASE + '/api/site').then(r => r.json()).then(j => j.data || {})
+  const siteTitle = siteInfo.site_title || '我的技术博客'
+  check((await page.title()).includes(siteTitle), '首页标题包含站点名')
   check(await page.locator('header').isVisible(), '站点头部可见')
 
   // dark mode toggle
@@ -70,6 +72,9 @@ try {
   const topNav = (await page.locator('header nav').first().innerText()).replace(/\s+/g, ' ')
   check(!topNav.includes('搜索'), '导航中没有独立搜索菜单项')
   check(topNav.includes('首页') && topNav.includes('标签'), '导航项仍保留')
+  check(!topNav.includes('关于'), '导航中没有关于菜单项')
+  const aboutRes = await page.request.get(BASE + '/about')
+  check(aboutRes.status() === 404, '关于页面已删除（/about 返回 404）')
 
   const shortcut = process.platform === 'darwin' ? 'Meta+k' : 'Control+k'
   await page.keyboard.press(shortcut)
@@ -214,7 +219,8 @@ try {
   // ---------------------------------------------------------------- cleanup
   console.log('\n[9] 清理测试数据')
   for (const id of created) {
-    await page.request.delete(`${BASE}/api/admin/articles/${id}`)
+    const res = await page.request.delete(`${BASE}/api/admin/articles/${id}`)
+    if (!res.ok()) console.error(`  cleanup failed for article ${id}: HTTP ${res.status()} ${await res.text()}`)
   }
   check(await page.request.get(`${BASE}/api/articles?q=${encodeURIComponent('E2E 测试文章')}`).then(r => r.json()).then(j => j.data.total === 0), '测试文章已清理')
 

@@ -7,7 +7,6 @@ const links = [
   { to: '/', label: '首页' },
   { to: '/categories', label: '分类' },
   { to: '/tags', label: '标签' },
-  { to: '/about', label: '关于' },
 ]
 
 function isActive(to: string): boolean {

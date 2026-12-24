@@ -8,7 +8,6 @@ const fields = [
   { key: 'site_subtitle', label: '站点副标题', type: 'text' },
   { key: 'site_description', label: '站点描述（用于 SEO 与首页）', type: 'textarea' },
   { key: 'site_keywords', label: 'SEO 关键词', type: 'text' },
-  { key: 'site_about', label: '关于页面内容', type: 'textarea' },
   { key: 'site_author', label: '作者名称', type: 'text' },
   { key: 'social_github', label: 'GitHub 链接', type: 'text' },
   { key: 'social_email', label: '联系邮箱', type: 'text' },
