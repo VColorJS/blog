@@ -1,0 +1,24 @@
+{$SITE_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API and uploaded images go straight to Spring Boot
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:8080
+	}
+
+	# Everything else (SSR blog + admin SPA) goes to Nuxt
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

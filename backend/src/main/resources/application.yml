@@ -1,0 +1,48 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: my-blog-backend
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:my_blog}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USER:blog}
+    password: ${DB_PASSWORD:blog123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+  jackson:
+    time-zone: UTC
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+blog:
+  jwt:
+    # HS256 needs >= 256 bits. Override with a long random value in production.
+    secret: ${JWT_SECRET:change-me-in-production-this-is-a-dev-only-secret-key-0123456789}
+    expire-days: ${JWT_EXPIRE_DAYS:7}
+    cookie-name: ${JWT_COOKIE_NAME:blog_token}
+    cookie-secure: ${COOKIE_SECURE:false}
+  upload-dir: ${UPLOAD_DIR:./uploads}
+  site-url: ${SITE_URL:http://localhost:3000}
+  admin:
+    email: ${ADMIN_EMAIL:admin@example.com}
+    password: ${ADMIN_PASSWORD:admin123456}
+    name: ${ADMIN_NAME:Admin}
+
+logging:
+  level:
+    com.example.blog: INFO

@@ -1,0 +1,106 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-my_blog}
+      MYSQL_USER: ${DB_USER:-blog}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root-password}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-my_blog}
+      DB_USER: ${DB_USER:-blog}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
+      JWT_SECRET: ${JWT_SECRET:-please-change-this-jwt-secret-to-a-long-random-value-0123456789}
+      JWT_EXPIRE_DAYS: ${JWT_EXPIRE_DAYS:-7}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      UPLOAD_DIR: /app/uploads
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SITE_URL: ${SITE_URL:-http://localhost}
+      TZ: Asia/Shanghai
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      NUXT_API_BASE: http://backend:8080
+      NUXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost}
+      NODE_ENV: production
+    depends_on:
+      backend:
+        condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+  # Optional daily MySQL backup. Enable with:
+  #   docker compose --profile backup up -d
+  backup:
+    image: mysql:8.4
+    restart: unless-stopped
+    profiles: ["backup"]
+    environment:
+      DB_NAME: ${DB_NAME:-my_blog}
+      DB_USER: ${DB_USER:-blog}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      mysql:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          ts=$$(date +%Y%m%d_%H%M%S);
+          mysqldump -h mysql -u"$$DB_USER" -p"$$DB_PASSWORD" --single-transaction --quick "$$DB_NAME" > "/backups/$${DB_NAME}_$${ts}.sql" \
+            && echo "backup written: /backups/$${DB_NAME}_$${ts}.sql";
+          find /backups -name '*.sql' -type f -mtime +14 -delete;
+          sleep 86400;
+        done
+
+volumes:
+  mysql_data:
+  uploads:
+  caddy_data:
+  caddy_config:
