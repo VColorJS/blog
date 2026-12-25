@@ -42,7 +42,7 @@ useSeoMeta({
               <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60" />
               <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-400" />
             </span>
-            // hello, world
+            // hello, welcome to my blog
           </p>
 
           <h1 class="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">

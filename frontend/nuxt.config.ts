@@ -46,7 +46,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'zh-CN' },
-      title: '我的技术博客',
+      title: 'VColorJS的技术博客',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: '记录编程、架构与折腾的日常。' },
