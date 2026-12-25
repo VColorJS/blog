@@ -97,6 +97,22 @@ function getMarkdownIt(): InstanceType<typeof MarkdownIt> {
     }
   })
 
+  // Wrap tables in a scroll container so desktop keeps full width while narrow screens scroll cleanly.
+  const defaultTableOpen = md.renderer.rules.table_open
+  md.renderer.rules.table_open = (tokens, idx, options, env, self) => {
+    const inner = defaultTableOpen
+      ? defaultTableOpen(tokens, idx, options, env, self)
+      : self.renderToken(tokens, idx, options)
+    return `<div class="table-scroll">${inner}`
+  }
+  const defaultTableClose = md.renderer.rules.table_close
+  md.renderer.rules.table_close = (tokens, idx, options, env, self) => {
+    const inner = defaultTableClose
+      ? defaultTableClose(tokens, idx, options, env, self)
+      : self.renderToken(tokens, idx, options)
+    return `${inner}</div>`
+  }
+
   mdInstance = md
   return md
 }

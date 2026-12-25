@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AlertCircle, ArrowDown, ArrowUpRight, BookOpen, Eye, RotateCw } from 'lucide-vue-next'
 import type { Article, PageResult } from '~/types'
 
 const route = useRoute()
@@ -9,7 +10,7 @@ const { data: site } = await useSiteInfo()
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const size = 9
 
-const { data, pending } = await useAsyncData<PageResult<Article>>(
+const { data, pending, error, refresh } = await useAsyncData<PageResult<Article>>(
   () => `home-articles-${page.value}`,
   () => api.get<PageResult<Article>>('/api/articles', { page: page.value, size }),
   {
@@ -19,6 +20,7 @@ const { data, pending } = await useAsyncData<PageResult<Article>>(
 )
 
 const siteTitle = computed(() => (site.value || {}).site_title || '我的技术博客')
+const featuredArticle = computed<Article | null>(() => data.value?.list?.[0] ?? null)
 
 function goPage(next: number) {
   router.push({ path: '/', query: { page: next > 1 ? String(next) : undefined } })
@@ -33,105 +35,191 @@ useSeoMeta({
 
 <template>
   <div>
-    <!-- hero -->
-    <section class="relative overflow-hidden border-b border-slate-200/60 dark:border-white/[0.06]">
-      <div class="mx-auto grid max-w-5xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+    <!-- Hero -->
+    <section class="border-b border-[var(--border-hairline)]">
+      <div class="editorial-enter mx-auto grid max-w-4xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div>
-          <p class="tech-kicker flex items-center gap-2">
-            <span class="relative flex h-1.5 w-1.5">
-              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60" />
-              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-cyan-400" />
-            </span>
-            // hello, welcome to my blog
-          </p>
-
-          <h1 class="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
-            <span class="grad-text">{{ siteTitle }}</span>
+          <h1 class="heading-balance text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
+            {{ siteTitle }}
           </h1>
 
-          <p v-if="(site || {}).site_subtitle" class="mt-5 text-lg text-slate-600 dark:text-slate-300">
+          <p v-if="(site || {}).site_subtitle" class="mt-4 text-lg font-medium leading-relaxed text-[var(--text-secondary)]">
             {{ (site || {}).site_subtitle }}
           </p>
-          <p v-if="(site || {}).site_description" class="mt-2 max-w-xl leading-relaxed text-slate-500 dark:text-slate-400">
+
+          <p v-if="(site || {}).site_description" class="mt-2 max-w-md text-sm leading-[1.7] text-[var(--text-muted)]">
             {{ (site || {}).site_description }}
           </p>
 
-          <div class="mt-7 flex flex-wrap items-center gap-3">
-            <a href="#latest" class="tech-btn-primary">
-              浏览文章 <span aria-hidden="true">↓</span>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#latest" class="blog-btn-primary">
+              <span>浏览文章</span>
+              <ArrowDown :size="16" :stroke-width="1.5" aria-hidden="true" />
             </a>
-            <NuxtLink
-              to="/tags"
-              class="tech-mono inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300/80 bg-white/60 px-4 text-xs text-slate-600 transition hover:border-cyan-400/70 hover:text-cyan-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300"
-            >
-              # 按标签浏览
+            <NuxtLink to="/tags" class="blog-btn-secondary">
+              按标签浏览
             </NuxtLink>
           </div>
         </div>
 
-        <!-- terminal card -->
-        <div class="tech-card overflow-hidden font-mono text-[12px] leading-relaxed shadow-xl shadow-cyan-500/[0.06] sm:text-[13px]">
-          <div class="flex items-center gap-1.5 border-b border-slate-200/80 bg-slate-100/60 px-4 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]">
-            <span class="h-2.5 w-2.5 rounded-full bg-red-400/80" />
-            <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-            <span class="ml-2 text-[10px] tracking-[0.18em] text-slate-400">~/blog — zsh</span>
+        <!-- Featured latest article editorial card -->
+        <div>
+          <div v-if="pending" class="blog-surface border-l-2 border-l-[var(--border-strong)] p-6" aria-label="最新手记加载中">
+            <div class="flex items-center justify-between">
+              <div class="h-3.5 w-16 rounded bg-[var(--bg-raised)]" />
+              <div class="h-3.5 w-20 rounded bg-[var(--bg-raised)]" />
+            </div>
+            <div class="mt-4 h-6 w-4/5 rounded bg-[var(--bg-raised)]" />
+            <div class="mt-3 h-4 w-full rounded bg-[var(--bg-raised)]" />
+            <div class="mt-2 h-4 w-2/3 rounded bg-[var(--bg-raised)]" />
           </div>
-          <div class="space-y-2.5 p-4 sm:p-5">
-            <p>
-              <span class="text-cyan-600 dark:text-cyan-400">➜</span>
-              <span class="text-slate-400"> ~/blog</span>
-              <span class="text-slate-700 dark:text-slate-200"> $ whoami</span>
+
+          <div
+            v-else-if="error"
+            class="blog-surface border-l-2 border-l-[var(--semantic-neg)] p-6"
+            role="alert"
+          >
+            <div class="flex items-center gap-2 text-sm font-medium text-[var(--semantic-neg)]">
+              <AlertCircle :size="16" :stroke-width="1.5" />
+              <span>最新手记加载失败</span>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+              暂时无法获取文章列表，请检查网络或服务状态后重试。
             </p>
-            <p class="text-slate-500 dark:text-slate-400">
-              → {{ (site || {}).site_author || 'developer' }} · {{ (site || {}).site_subtitle || '写代码，也写思考' }}
+            <button type="button" class="blog-btn-secondary mt-4 h-8 px-3 text-xs" @click="refresh()">
+              <RotateCw :size="14" :stroke-width="1.5" />
+              重新加载
+            </button>
+          </div>
+
+          <article
+            v-else-if="featuredArticle"
+            class="blog-surface border-l-2 border-l-[var(--accent)] p-6"
+          >
+            <div class="flex items-center justify-between gap-3 text-xs">
+              <span class="font-medium text-[var(--accent)]">最新手记</span>
+              <time
+                :datetime="featuredArticle.publishAt || featuredArticle.createdAt"
+                class="num font-mono text-[var(--text-muted)]"
+              >
+                {{ formatDate(featuredArticle.publishAt || featuredArticle.createdAt) }}
+              </time>
+            </div>
+
+            <h2 class="heading-balance mt-3 text-xl font-semibold leading-snug text-[var(--text-primary)]">
+              <NuxtLink
+                :to="`/posts/${featuredArticle.slug}`"
+                class="blog-focus rounded-sm transition-colors duration-150 ease-editorial hover:text-[var(--accent)]"
+              >
+                {{ featuredArticle.title }}
+              </NuxtLink>
+            </h2>
+
+            <p v-if="featuredArticle.excerpt" class="mt-3 line-clamp-3 text-sm leading-[1.7] text-[var(--text-secondary)]">
+              {{ featuredArticle.excerpt }}
             </p>
-            <p>
-              <span class="text-cyan-600 dark:text-cyan-400">➜</span>
-              <span class="text-slate-400"> ~/blog</span>
-              <span class="text-slate-700 dark:text-slate-200"> $ ls ./posts --count</span>
+
+            <div
+              v-if="(featuredArticle.categories && featuredArticle.categories.length) || (featuredArticle.tags && featuredArticle.tags.length)"
+              class="mt-4 flex flex-wrap items-center gap-2"
+            >
+              <NuxtLink
+                v-for="category in featuredArticle.categories"
+                :key="`hero-cat-${category.id}`"
+                :to="`/categories/${category.slug}`"
+                class="blog-tag blog-tag-accent"
+              >
+                {{ category.name }}
+              </NuxtLink>
+              <NuxtLink
+                v-for="tag in featuredArticle.tags"
+                :key="`hero-tag-${tag.id}`"
+                :to="`/tags/${tag.slug}`"
+                class="blog-tag"
+              >
+                {{ tag.name }}
+              </NuxtLink>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4 text-xs">
+              <span class="num inline-flex items-center gap-1.5 font-mono text-[var(--text-muted)]">
+                <Eye :size="14" :stroke-width="1.5" aria-hidden="true" />
+                <span>{{ featuredArticle.viewCount ?? 0 }} 次阅读</span>
+              </span>
+              <NuxtLink
+                :to="`/posts/${featuredArticle.slug}`"
+                class="blog-focus inline-flex items-center gap-1 rounded font-medium text-[var(--text-primary)] transition-colors duration-150 ease-editorial hover:text-[var(--accent)]"
+              >
+                <span>阅读全文</span>
+                <ArrowUpRight :size="15" :stroke-width="1.5" aria-hidden="true" />
+              </NuxtLink>
+            </div>
+          </article>
+
+          <div
+            v-else
+            class="blog-surface border-l-2 border-l-[var(--border-strong)] p-6"
+          >
+            <div class="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+              <BookOpen :size="15" :stroke-width="1.5" aria-hidden="true" />
+              <span>手记案头</span>
+            </div>
+            <p class="mt-3 text-base font-semibold text-[var(--text-primary)]">尚无公开文章</p>
+            <p class="mt-1.5 text-sm leading-[1.7] text-[var(--text-secondary)]">
+              发布第一篇技术手记后，这里将展示最新一篇的标题、日期编目与摘要。
             </p>
-            <p class="text-slate-500 dark:text-slate-400">
-              → {{ data?.total ?? 0 }} article(s) found
-            </p>
-            <p class="flex items-center">
-              <span class="text-cyan-600 dark:text-cyan-400">➜</span>
-              <span class="text-slate-400"> ~/blog</span>
-              <span class="ml-2 inline-block h-4 w-[7px] animate-pulse bg-cyan-500/80" />
-            </p>
+            <NuxtLink to="/admin" class="blog-btn-secondary mt-4 h-9 text-xs">
+              前往后台发布
+            </NuxtLink>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- latest posts -->
-    <section id="latest" class="mx-auto max-w-5xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16">
-      <div class="flex items-end justify-between gap-3">
-        <div>
-          <p class="tech-kicker">// latest posts</p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">最新文章</h2>
+    <!-- Latest posts catalog -->
+    <section id="latest" class="mx-auto max-w-4xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16">
+      <div class="flex items-baseline justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
+        <h2 class="text-2xl font-bold tracking-[-0.01em] text-[var(--text-primary)]">最新文章</h2>
+        <span class="num font-mono text-xs text-[var(--text-muted)]">共 {{ data?.total || 0 }} 篇</span>
+      </div>
+
+      <div v-if="pending" class="mt-2 divide-y divide-[var(--border-hairline)]" aria-label="文章列表加载中">
+        <div v-for="i in 3" :key="i" class="grid gap-3 py-6 sm:grid-cols-[108px_minmax(0,1fr)] sm:gap-6">
+          <div class="h-4 w-20 rounded bg-[var(--bg-raised)]" />
+          <div class="space-y-3">
+            <div class="h-5 w-3/4 rounded bg-[var(--bg-raised)]" />
+            <div class="h-4 w-full rounded bg-[var(--bg-raised)]" />
+            <div class="flex gap-2">
+              <div class="h-5 w-14 rounded bg-[var(--bg-raised)]" />
+              <div class="h-5 w-16 rounded bg-[var(--bg-raised)]" />
+            </div>
+          </div>
         </div>
-        <span class="tech-mono shrink-0 text-[11px] text-slate-400">{{ String(data?.total || 0).padStart(2, '0') }} POSTS</span>
       </div>
 
-      <div v-if="pending" class="mt-7 grid gap-4 sm:grid-cols-2">
-        <div v-for="i in 4" :key="i" class="tech-card animate-pulse p-5">
-          <div class="h-3 w-28 rounded bg-slate-200 dark:bg-white/10" />
-          <div class="mt-3 h-5 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
-          <div class="mt-3 h-3 w-full rounded bg-slate-100 dark:bg-white/5" />
-          <div class="mt-2 h-3 w-2/3 rounded bg-slate-100 dark:bg-white/5" />
+      <div
+        v-else-if="error"
+        class="blog-surface mt-6 flex flex-wrap items-center justify-between gap-4 p-6 text-sm"
+        role="alert"
+      >
+        <div class="flex items-center gap-2 text-[var(--semantic-neg)]">
+          <AlertCircle :size="18" :stroke-width="1.5" />
+          <span>文章列表加载失败，请稍后重试</span>
         </div>
+        <button type="button" class="blog-btn-secondary h-9 px-3 text-xs" @click="refresh()">
+          <RotateCw :size="14" :stroke-width="1.5" />
+          重试
+        </button>
       </div>
 
-      <div v-else-if="data && data.list.length" class="mt-7 grid gap-4 sm:grid-cols-2">
-        <ArticleCard v-for="(article, index) in data.list" :key="article.id" :article="article" :index="index" />
+      <div v-else-if="data && data.list.length" class="mt-2 divide-y divide-[var(--border-hairline)]">
+        <ArticleCard v-for="article in data.list" :key="article.id" :article="article" />
       </div>
 
-      <div v-else class="tech-card mt-7 p-12 text-center">
-        <p class="tech-kicker">// empty</p>
-        <p class="mt-3 text-lg font-medium text-slate-700 dark:text-slate-300">还没有文章</p>
-        <p class="mt-1 text-sm text-slate-500">登录后台发布第一篇文章吧。</p>
-        <NuxtLink to="/admin" class="tech-btn-primary mt-5">进入后台</NuxtLink>
+      <div v-else class="blog-surface mt-6 p-10 text-center">
+        <p class="text-base font-medium text-[var(--text-primary)]">还没有已发布的文章</p>
+        <p class="mt-2 text-sm text-[var(--text-muted)]">登录后台写下第一篇技术手记</p>
+        <NuxtLink to="/admin" class="blog-btn-primary mt-5">进入后台</NuxtLink>
       </div>
 
       <PaginationControl :page="data?.page || 1" :total-pages="data?.totalPages || 0" @change="goPage" />
