@@ -1,16 +1,23 @@
 <script setup lang="ts">
+import { AlertCircle, CornerDownLeft, RotateCw, Search, X } from 'lucide-vue-next'
 import type { ApiResponse, Article, PageResult, Tag } from '~/types'
 
 const router = useRouter()
 const open = ref(false)
 const query = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
+const dialogEl = ref<HTMLElement | null>(null)
+const desktopTriggerEl = ref<HTMLButtonElement | null>(null)
+const mobileTriggerEl = ref<HTMLButtonElement | null>(null)
 const results = ref<Article[]>([])
 const tags = ref<Tag[]>([])
 const loading = ref(false)
 const searched = ref(false)
+const searchError = ref('')
+const activeIndex = ref(-1)
 const isMac = ref(false)
 
+let previousFocus: HTMLElement | null = null
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let requestSeq = 0
 
@@ -39,12 +46,49 @@ function handleGlobalKeydown(event: KeyboardEvent) {
   }
 }
 
+function handleDialogKeydown(event: KeyboardEvent) {
+  if (event.key === 'Tab' && dialogEl.value) {
+    const focusables = Array.from(
+      dialogEl.value.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    )
+    if (focusables.length === 0) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+    return
+  }
+
+  if (event.key === 'ArrowDown' && results.value.length > 0) {
+    event.preventDefault()
+    activeIndex.value = (activeIndex.value + 1) % results.value.length
+    return
+  }
+
+  if (event.key === 'ArrowUp' && results.value.length > 0) {
+    event.preventDefault()
+    activeIndex.value = activeIndex.value <= 0 ? results.value.length - 1 : activeIndex.value - 1
+  }
+}
+
 function openPalette() {
+  if (import.meta.client && document.activeElement instanceof HTMLElement) {
+    previousFocus = document.activeElement
+  }
   open.value = true
   query.value = ''
   results.value = []
   searched.value = false
+  searchError.value = ''
   loading.value = false
+  activeIndex.value = -1
   if (tags.value.length === 0) loadTags()
   if (import.meta.client) document.body.style.overflow = 'hidden'
   nextTick(() => inputEl.value?.focus())
@@ -52,7 +96,16 @@ function openPalette() {
 
 function closePalette() {
   open.value = false
+  activeIndex.value = -1
   if (import.meta.client) document.body.style.overflow = ''
+  nextTick(() => {
+    if (previousFocus && previousFocus.isConnected) {
+      previousFocus.focus()
+    } else {
+      desktopTriggerEl.value?.focus() || mobileTriggerEl.value?.focus()
+    }
+    previousFocus = null
+  })
 }
 
 async function loadTags() {
@@ -60,13 +113,15 @@ async function loadTags() {
     const res = await $fetch<ApiResponse<Tag[]>>('/api/tags')
     tags.value = (res.data || []).filter(t => (t.articleCount ?? 0) > 0).slice(0, 8)
   } catch {
-    // Quick links are optional; ignore failures.
+    // Quick tags are supplementary; keep search usable.
   }
 }
 
 watch(query, (value) => {
   if (debounceTimer) clearTimeout(debounceTimer)
   const keyword = value.trim()
+  activeIndex.value = -1
+  searchError.value = ''
   if (!keyword) {
     requestSeq++
     results.value = []
@@ -80,6 +135,7 @@ watch(query, (value) => {
 
 async function search(keyword: string) {
   const seq = ++requestSeq
+  searchError.value = ''
   try {
     const res = await $fetch<ApiResponse<PageResult<Article>>>('/api/search', {
       query: { q: keyword, page: 1, size: 5 },
@@ -87,7 +143,10 @@ async function search(keyword: string) {
     if (seq !== requestSeq) return
     results.value = res.data?.list || []
   } catch {
-    if (seq === requestSeq) results.value = []
+    if (seq === requestSeq) {
+      results.value = []
+      searchError.value = '搜索请求失败，请重试'
+    }
   } finally {
     if (seq === requestSeq) {
       loading.value = false
@@ -96,7 +155,18 @@ async function search(keyword: string) {
   }
 }
 
+function retrySearch() {
+  const keyword = query.value.trim()
+  if (!keyword) return
+  loading.value = true
+  search(keyword)
+}
+
 function submit() {
+  if (activeIndex.value >= 0 && activeIndex.value < results.value.length) {
+    goArticle(results.value[activeIndex.value].slug)
+    return
+  }
   const keyword = query.value.trim()
   if (!keyword) return
   closePalette()
@@ -116,110 +186,147 @@ function goTag(slug: string) {
 
 <template>
   <div>
-    <!-- desktop trigger -->
+    <!-- Desktop trigger -->
     <button
+      ref="desktopTriggerEl"
       type="button"
-      class="tech-mono hidden h-9 items-center gap-2 rounded-lg border border-slate-300/80 bg-white/60 px-3 text-[11px] text-slate-500 transition hover:border-cyan-400/70 hover:text-slate-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400 dark:hover:border-cyan-400/40 dark:hover:text-slate-200 sm:flex"
+      class="blog-focus hidden h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--text-secondary)] transition-colors duration-150 ease-editorial hover:border-[var(--border-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:inline-flex"
       aria-label="打开搜索（⌘K）"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
       @click="openPalette"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5 text-cyan-500">
-        <path stroke-linecap="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
-      </svg>
+      <Search :size="16" :stroke-width="1.5" class="text-[var(--text-muted)]" />
       <span>搜索</span>
-      <kbd class="ml-2 rounded border border-slate-300/70 px-1.5 py-0.5 text-[10px] leading-none text-slate-400 dark:border-white/15">{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
+      <kbd class="blog-kbd ml-2">{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
     </button>
 
-    <!-- mobile trigger -->
+    <!-- Mobile trigger -->
     <button
+      ref="mobileTriggerEl"
       type="button"
-      class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 sm:hidden"
+      class="blog-focus inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 ease-editorial hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:hidden"
       aria-label="打开搜索"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
       @click="openPalette"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-        <path stroke-linecap="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
-      </svg>
+      <Search :size="16" :stroke-width="1.5" />
     </button>
 
     <Teleport to="body">
       <Transition name="fade">
         <div
           v-if="open"
-          class="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/60 px-4 pt-[12vh] backdrop-blur-sm"
+          class="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 px-4 pt-[12vh] backdrop-blur-sm"
           @click.self="closePalette"
         >
           <div
-            class="w-full max-w-xl overflow-hidden rounded-2xl border border-cyan-500/20 bg-white shadow-2xl shadow-cyan-500/10 dark:bg-[#0a1120]"
+            ref="dialogEl"
+            class="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+            style="box-shadow: var(--shadow-float)"
             role="dialog"
             aria-modal="true"
             aria-label="站内搜索"
+            @keydown="handleDialogKeydown"
           >
-            <div class="flex items-center gap-3 border-b border-slate-200/80 px-4 dark:border-white/10">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5 shrink-0 text-cyan-500">
-                <path stroke-linecap="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
-              </svg>
+            <div class="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4">
+              <Search :size="18" :stroke-width="1.5" class="shrink-0 text-[var(--text-muted)]" />
               <input
                 ref="inputEl"
                 v-model="query"
                 type="search"
-                class="h-14 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
-                placeholder="搜索文章标题或正文…"
+                class="h-14 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                placeholder="搜索文章"
                 aria-label="搜索关键词"
+                aria-autocomplete="list"
+                :aria-activedescendant="activeIndex >= 0 ? `search-opt-${activeIndex}` : undefined"
                 autocomplete="off"
                 spellcheck="false"
                 @keydown.enter.prevent="submit"
                 @keydown.esc.stop="closePalette"
               >
-              <kbd class="hidden rounded border border-slate-300/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:block dark:border-white/15">esc</kbd>
+              <button
+                v-if="query"
+                type="button"
+                class="blog-focus inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                aria-label="清空搜索词"
+                @click="query = ''; inputEl?.focus()"
+              >
+                <X :size="16" :stroke-width="1.5" />
+              </button>
+              <kbd class="blog-kbd hidden sm:inline-flex">Esc</kbd>
             </div>
 
             <div class="max-h-[52vh] overflow-y-auto p-2">
-              <div v-if="loading" class="flex items-center gap-2 px-3 py-6 text-sm text-slate-500">
-                <span class="h-4 w-4 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-                搜索中…
+              <div v-if="loading" class="space-y-2 p-2">
+                <div v-for="i in 3" :key="i" class="h-12 rounded-lg bg-[var(--bg-raised)]" />
               </div>
 
-              <ul v-else-if="results.length" class="space-y-1">
-                <li v-for="item in results" :key="item.id">
+              <div v-else-if="searchError" class="flex items-center justify-between gap-3 px-3 py-6 text-sm text-[var(--semantic-neg)]">
+                <span class="inline-flex items-center gap-2">
+                  <AlertCircle :size="16" :stroke-width="1.5" />
+                  {{ searchError }}
+                </span>
+                <button type="button" class="blog-btn-secondary h-8 px-3 text-xs" @click="retrySearch">
+                  <RotateCw :size="14" :stroke-width="1.5" />
+                  重试
+                </button>
+              </div>
+
+              <ul v-else-if="results.length" role="listbox" aria-label="搜索结果" class="space-y-1">
+                <li
+                  v-for="(item, index) in results"
+                  :id="`search-opt-${index}`"
+                  :key="item.id"
+                  role="option"
+                  :aria-selected="activeIndex === index"
+                >
                   <button
                     type="button"
-                    class="group flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-cyan-50 dark:hover:bg-cyan-500/10"
+                    class="blog-focus flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 ease-editorial"
+                    :class="activeIndex === index
+                      ? 'border-l-2 border-[var(--accent)] bg-[var(--bg-raised)]'
+                      : 'hover:bg-[var(--bg-raised)]'"
+                    @mouseenter="activeIndex = index"
                     @click="goArticle(item.slug)"
                   >
-                    <span class="mt-1 shrink-0 font-mono text-[10px] text-cyan-600/70">›</span>
-                    <span class="min-w-0">
-                      <span class="block truncate text-sm font-medium text-slate-800 group-hover:text-cyan-700 dark:text-slate-200 dark:group-hover:text-cyan-300">
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-sm font-medium text-[var(--text-primary)]">
                         {{ item.title }}
                       </span>
-                      <span class="mt-0.5 block truncate font-mono text-[11px] text-slate-400">
-                        {{ formatDate(item.publishAt || item.createdAt) }} · {{ item.excerpt }}
+                      <span class="mt-0.5 block truncate text-xs text-[var(--text-muted)]">
+                        <span class="num font-mono">{{ formatDate(item.publishAt || item.createdAt) }}</span>
+                        <template v-if="item.excerpt"> · {{ item.excerpt }}</template>
                       </span>
                     </span>
                   </button>
                 </li>
               </ul>
 
-              <div v-else-if="searched && query.trim()" class="px-3 py-8 text-center text-sm text-slate-500">
-                没有找到相关文章，换个关键词试试。
+              <div v-else-if="searched && query.trim()" class="px-3 py-8 text-center text-sm text-[var(--text-muted)]">
+                未找到与“{{ query.trim() }}”相关的文章
               </div>
 
-              <div v-else-if="!query.trim()" class="px-2 py-1">
+              <div v-else class="px-2 py-2">
                 <template v-if="tags.length">
-                  <p class="tech-kicker px-2 pt-2">// 快捷入口</p>
-                  <div class="mt-3 flex flex-wrap gap-1.5 px-2">
-                    <button v-for="tag in tags" :key="tag.id" type="button" class="tech-chip" @click="goTag(tag.slug)">
-                      # {{ tag.name }}
+                  <p class="px-2 text-xs font-medium text-[var(--text-muted)]">热门标签</p>
+                  <div class="mt-2.5 flex flex-wrap gap-2 px-2">
+                    <button v-for="tag in tags" :key="tag.id" type="button" class="blog-tag" @click="goTag(tag.slug)">
+                      {{ tag.name }}
                     </button>
                   </div>
                 </template>
-                <p class="mt-4 px-2 pb-2 text-xs text-slate-400">输入关键词开始搜索</p>
+                <p class="mt-4 px-2 pb-1 text-xs text-[var(--text-muted)]">输入关键词，回车查看全部结果</p>
               </div>
             </div>
 
-            <div class="flex items-center justify-between border-t border-slate-200/80 px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-slate-400 dark:border-white/10">
-              <span>↵ 查看全部结果</span>
-              <span>{{ isMac ? '⌘' : 'Ctrl' }} + K 打开 · esc 关闭</span>
+            <div class="flex items-center justify-between border-t border-[var(--border-hairline)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+              <span class="inline-flex items-center gap-1.5">
+                <CornerDownLeft :size="14" :stroke-width="1.5" />
+                回车查看全部结果
+              </span>
+              <span class="hidden sm:inline">↑↓ 选择 · {{ isMac ? '⌘K' : 'Ctrl+K' }} 开关</span>
             </div>
           </div>
         </div>

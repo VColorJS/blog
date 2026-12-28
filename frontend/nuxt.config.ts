@@ -5,7 +5,11 @@ export default defineNuxtConfig({
 
   modules: ['@nuxtjs/tailwindcss', '@nuxtjs/color-mode'],
 
-  css: ['~/assets/css/main.css'],
+  css: [
+    '@fontsource-variable/noto-sans-sc',
+    '@fontsource-variable/jetbrains-mono',
+    '~/assets/css/main.css',
+  ],
 
   tailwindcss: {
     cssPath: '~/assets/css/main.css',
@@ -50,7 +54,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: '记录编程、架构与折腾的日常。' },
-        { name: 'theme-color', content: '#04070f' },
+        { name: 'theme-color', content: '#161513' },
       ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },

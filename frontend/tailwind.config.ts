@@ -16,11 +16,27 @@ export default <Partial<Config>>{
     extend: {
       fontFamily: {
         sans: [
-          'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont',
-          '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial',
-          '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif',
+          '"Noto Sans SC Variable"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei"',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'sans-serif',
         ],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        mono: [
+          '"JetBrains Mono Variable"',
+          'ui-monospace',
+          'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
+          'monospace',
+        ],
+      },
+      transitionTimingFunction: {
+        editorial: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       typography: {
         DEFAULT: {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+
 const props = defineProps<{ page: number; totalPages: number }>()
 const emit = defineEmits<{ (e: 'change', page: number): void }>()
 
@@ -16,36 +18,41 @@ const pages = computed(() => {
 </script>
 
 <template>
-  <nav v-if="totalPages > 1" class="mt-12 flex items-center justify-center gap-1.5" aria-label="分页">
+  <nav v-if="totalPages > 1" class="mt-10 flex items-center justify-center gap-2" aria-label="分页导航">
     <button
       type="button"
-      class="tech-mono inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-white/60 px-3 text-[11px] text-slate-600 transition hover:border-cyan-400/60 hover:text-cyan-700 disabled:opacity-30 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300"
+      class="blog-btn-secondary h-9 px-3 text-xs"
       :disabled="page <= 1"
       @click="emit('change', page - 1)"
     >
-      ← 上一页
+      <ChevronLeft :size="16" :stroke-width="1.5" />
+      <span>上一页</span>
     </button>
+
     <template v-for="(p, i) in pages" :key="`${p}-${i}`">
-      <span v-if="p === '…'" class="px-1.5 font-mono text-slate-400">…</span>
+      <span v-if="p === '…'" class="px-1.5 font-mono text-xs text-[var(--text-muted)]" aria-hidden="true">…</span>
       <button
         v-else
         type="button"
-        class="tech-mono h-9 w-9 rounded-lg text-xs transition"
+        class="blog-focus num inline-flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-xs transition-colors duration-150 ease-editorial"
         :class="p === page
-          ? 'bg-gradient-to-br from-cyan-400 to-blue-500 font-bold text-slate-950 shadow-[0_0_18px_-4px_rgba(34,211,238,0.8)]'
-          : 'border border-slate-300/80 bg-white/60 text-slate-500 hover:border-cyan-400/60 hover:text-cyan-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300'"
+          ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
+          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'"
+        :aria-current="p === page ? 'page' : undefined"
         @click="emit('change', p as number)"
       >
         {{ p }}
       </button>
     </template>
+
     <button
       type="button"
-      class="tech-mono inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-white/60 px-3 text-[11px] text-slate-600 transition hover:border-cyan-400/60 hover:text-cyan-700 disabled:opacity-30 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:text-cyan-300"
+      class="blog-btn-secondary h-9 px-3 text-xs"
       :disabled="page >= totalPages"
       @click="emit('change', page + 1)"
     >
-      下一页 →
+      <span>下一页</span>
+      <ChevronRight :size="16" :stroke-width="1.5" />
     </button>
   </nav>
 </template>

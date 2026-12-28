@@ -1,4 +1,4 @@
-import MarkdownIt from 'markdown-it'
+import MarkdownIt, { type StateCore, type Token } from 'markdown-it'
 import hljs from 'highlight.js/lib/common'
 import sanitizeHtml from 'sanitize-html'
 
@@ -30,6 +30,12 @@ function slugifyHeading(text: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '')
+}
+
+function extractHeadingText(inline: Token | undefined): string {
+  if (!inline) return ''
+  if (!inline.children || inline.children.length === 0) return inline.content.trim()
+  return inline.children.map((child: Token) => child.content).join('').trim()
 }
 
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
@@ -81,21 +87,40 @@ function getMarkdownIt(): InstanceType<typeof MarkdownIt> {
   })
 
   // Stable, unique ids for h2/h3 so the article page can build a TOC.
-  md.core.ruler.push('heading_ids', (state: any) => {
-    const used = new Map<string, number>()
+  md.core.ruler.push('heading_ids', (state: StateCore) => {
+    const used = new Set<string>()
     for (let i = 0; i < state.tokens.length; i++) {
       const token = state.tokens[i]
       if (token.type === 'heading_open' && (token.tag === 'h2' || token.tag === 'h3')) {
-        const inline = state.tokens[i + 1]
-        const text = inline?.children ? inline.children.map((c: any) => c.content).join('') : ''
-        let slug = slugifyHeading(text) || 'section'
-        const count = used.get(slug) ?? 0
-        used.set(slug, count + 1)
-        if (count > 0) slug = `${slug}-${count}`
+        const text = extractHeadingText(state.tokens[i + 1])
+        const baseSlug = slugifyHeading(text) || 'section'
+        let slug = baseSlug
+        let suffix = 1
+        while (used.has(slug)) {
+          slug = `${baseSlug}-${suffix}`
+          suffix += 1
+        }
+        used.add(slug)
         token.attrSet('id', slug)
       }
     }
   })
+
+  // Wrap tables in a scroll container so desktop keeps full width while narrow screens scroll cleanly.
+  const defaultTableOpen = md.renderer.rules.table_open
+  md.renderer.rules.table_open = (tokens, idx, options, env, self) => {
+    const inner = defaultTableOpen
+      ? defaultTableOpen(tokens, idx, options, env, self)
+      : self.renderToken(tokens, idx, options)
+    return `<div class="table-scroll">${inner}`
+  }
+  const defaultTableClose = md.renderer.rules.table_close
+  md.renderer.rules.table_close = (tokens, idx, options, env, self) => {
+    const inner = defaultTableClose
+      ? defaultTableClose(tokens, idx, options, env, self)
+      : self.renderToken(tokens, idx, options)
+    return `${inner}</div>`
+  }
 
   mdInstance = md
   return md
@@ -108,8 +133,7 @@ export function renderMarkdown(source?: string | null): RenderedMarkdown {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]
     if (token.type === 'heading_open' && (token.tag === 'h2' || token.tag === 'h3')) {
-      const inline: any = tokens[i + 1]
-      const text = inline?.children ? inline.children.map((c: any) => c.content).join('') : ''
+      const text = extractHeadingText(tokens[i + 1])
       headings.push({ level: Number(token.tag.slice(1)), text, id: String(token.attrGet('id') ?? '') })
     }
   }
